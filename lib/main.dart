@@ -18,7 +18,7 @@ class MiAplicacion extends StatelessWidget {
       title: 'Pase de Lista',
 
       theme: ThemeData(
-        scaffoldBackgroundColor: Colors.white
+        scaffoldBackgroundColor: Colors.white,
       ),
 
       home: PantallaMaterias(),
