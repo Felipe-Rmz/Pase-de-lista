@@ -1,0 +1,200 @@
+import 'package:flutter/material.dart';
+
+enum SupervisorPage { careers, schoolCycle, semester, groups }
+
+class Supervisor extends StatelessWidget {
+  const Supervisor({super.key, this.page = SupervisorPage.careers});
+
+  final SupervisorPage page;
+
+  String get _title => switch (page) {
+    SupervisorPage.careers => 'Carreras',
+    SupervisorPage.schoolCycle => 'Ciclo escolar',
+    SupervisorPage.semester => 'Cuatrimestre',
+    SupervisorPage.groups => 'Grupos',
+  };
+
+  List<String> get _options => switch (page) {
+    SupervisorPage.careers => const ['TID', 'IDIA', 'ITI'],
+    SupervisorPage.schoolCycle => const ['Septiembre-Diciembre 2026'],
+    SupervisorPage.semester => const [
+      'Primer Cuatrimestre',
+      'Cuarto Cuatrimestre',
+      'Séptimo cuatrimestre',
+    ],
+    SupervisorPage.groups => const ['Grupo A', 'Grupo B'],
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            const _DecorativeHeader(),
+            Container(
+              height: 30,
+              width: double.infinity,
+              alignment: Alignment.center,
+              color: const Color(0xFF18E600),
+              child: Text(
+                _title,
+                style: const TextStyle(fontSize: 14, color: Colors.black),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                children: [
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(20, 32, 20, 16),
+                      children: [
+                        for (final option in _options)
+                          _VisualButton(label: option),
+                        if (page == SupervisorPage.careers) ...[
+                          const SizedBox(height: 52),
+                          const _SectionHeader(title: 'Opciones'),
+                          const SizedBox(height: 22),
+                          const _VisualButton(label: 'Maestros'),
+                        ],
+                      ],
+                    ),
+                  ),
+                  if (page != SupervisorPage.careers)
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: 20),
+                        child: _VisualButton(
+                          label: 'Regresar',
+                          color: Color(0xFFEE2929),
+                          width: 100,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DecorativeHeader extends StatelessWidget {
+  const _DecorativeHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 142,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Column(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Image.asset(
+                      'assets/logos/upgop.png',
+                      fit: BoxFit.contain,
+                      semanticLabel: 'Universidad Politécnica Gómez Palacio',
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Image.asset(
+                      'assets/logos/iti.png',
+                      fit: BoxFit.contain,
+                      semanticLabel: 'ITI',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Image.asset(
+                      'assets/logos/tid.jpeg',
+                      fit: BoxFit.contain,
+                      semanticLabel: 'TID',
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Image.asset(
+                      'assets/logos/idia.png',
+                      fit: BoxFit.contain,
+                      semanticLabel: 'IDIA',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 30,
+      alignment: Alignment.center,
+      color: const Color(0xFF18E600),
+      child: Text(title, style: const TextStyle(fontSize: 14)),
+    );
+  }
+}
+
+class _VisualButton extends StatelessWidget {
+  const _VisualButton({
+    required this.label,
+    this.color = const Color(0xFF10BBD5),
+    this.width = 280,
+  });
+
+  final String label;
+  final Color color;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SizedBox(
+        width: width,
+        height: 44,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: ElevatedButton(
+            onPressed: null,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: color,
+              disabledBackgroundColor: color,
+              foregroundColor: Colors.black87,
+              disabledForegroundColor: Colors.black87,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.zero,
+              ),
+            ),
+            child: Text(label, textAlign: TextAlign.center),
+          ),
+        ),
+      ),
+    );
+  }
+}
