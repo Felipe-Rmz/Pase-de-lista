@@ -1,16 +1,23 @@
 // lib/repositorio.dart
 //
-// Capa de datos. La pantalla SOLO habla con `RepositorioAsistencia`.
-// Hoy usa `RepositorioMock` (datos de prueba); cuando tengas Supabase
-// crea `RepositorioSupabase` y cámbialo en main.dart. La pantalla no cambia.
+// Capa de datos. Las pantallas SOLO hablan con `RepositorioAsistencia`.
+// `RepositorioMock` = datos de prueba. `RepositorioSupabase` (archivo
+// repositorio_supabase.dart) = datos reales. Se cambia en main.dart.
 
 import 'modelos.dart';
 
 abstract class RepositorioAsistencia {
-  /// Listas de asistencia del maestro que inició sesión.
-  Future<List<Lista>> obtenerListas();
+  /// Maestros (para el combobox del root). Un maestro normal solo recibe
+  /// su propio registro (lo filtra la base de datos).
+  Future<List<Maestro>> obtenerMaestros();
 
-  /// Alumnos que pertenecen a una lista.
+  /// Grupos.
+  /// - Root con [maestroId]: los grupos de ese maestro.
+  /// - Root sin [maestroId]: todos los grupos.
+  /// - Maestro: siempre solo sus grupos (lo filtra la base de datos).
+  Future<List<Lista>> obtenerListas({String? maestroId});
+
+  /// Alumnos que pertenecen a un grupo.
   Future<List<Alumno>> obtenerAlumnos(String listaId);
 
   /// Por alumno, el conjunto de días (solo fecha) en que SÍ hubo asistencia.
@@ -21,9 +28,12 @@ abstract class RepositorioAsistencia {
     required DateTime hasta,
   });
 
-  /// Inscribe un alumno nuevo en un grupo (lista).
-  /// Pendiente al definir la base de datos: qué hacer si la matrícula
-  /// ya existe (hoy no se revisa).
+  /// El alumno con sesión iniciada registra su asistencia de hoy.
+  Future<void> marcarAsistencia();
+
+  /// Inscribe un alumno nuevo en un grupo.
+  /// En el MVP los alumnos se crean de antemano, así que la versión de
+  /// Supabase todavía no lo soporta.
   Future<void> agregarAlumno({
     required String nombre,
     required String matricula,
@@ -31,19 +41,31 @@ abstract class RepositorioAsistencia {
   });
 }
 
-/// Datos de prueba para ver la pantalla funcionando sin backend.
+/// Datos de prueba para ver las pantallas funcionando sin backend.
 class RepositorioMock implements RepositorioAsistencia {
   // Alumnos agregados desde la pantalla de inscripción (solo en memoria).
   final Map<String, List<Alumno>> _agregados = {};
 
   @override
-  Future<List<Lista>> obtenerListas() async {
-    await Future.delayed(const Duration(milliseconds: 400));
+  Future<List<Maestro>> obtenerMaestros() async {
+    await Future.delayed(const Duration(milliseconds: 300));
     return const [
+      Maestro(id: 'm1', usuario: 'prof.perez', nombre: 'Profesor Pérez'),
+      Maestro(id: 'm2', usuario: 'prof.gomez', nombre: 'Profesora Gómez'),
+    ];
+  }
+
+  @override
+  Future<List<Lista>> obtenerListas({String? maestroId}) async {
+    await Future.delayed(const Duration(milliseconds: 400));
+    const todas = [
       Lista(id: 'l1', nombre: 'Matemáticas - 3A'),
       Lista(id: 'l2', nombre: 'Programación - 5B'),
       Lista(id: 'l3', nombre: 'Inteligencia Artificial - 7A'),
     ];
+    if (maestroId == 'm1') return todas.sublist(0, 2);
+    if (maestroId == 'm2') return todas.sublist(1);
+    return todas;
   }
 
   @override
@@ -55,6 +77,11 @@ class RepositorioMock implements RepositorioAsistencia {
       (i) => Alumno(id: '$listaId-a$i', nombre: 'Alumno ${i + 1}'),
     );
     return [...base, ...(_agregados[listaId] ?? const <Alumno>[])];
+  }
+
+  @override
+  Future<void> marcarAsistencia() async {
+    await Future.delayed(const Duration(milliseconds: 300));
   }
 
   @override
@@ -96,68 +123,3 @@ class RepositorioMock implements RepositorioAsistencia {
     return resultado;
   }
 }
-
-// ---------------------------------------------------------------------------
-// Esqueleto para cuando conectes Supabase (agrega `supabase_flutter`):
-//
-// import 'package:supabase_flutter/supabase_flutter.dart';
-//
-// class RepositorioSupabase implements RepositorioAsistencia {
-//   final SupabaseClient _db = Supabase.instance.client;
-//
-//   @override
-//   Future<List<Lista>> obtenerListas() async {
-//     final data = await _db.from('listas').select('id, nombre').order('nombre');
-//     return data.map<Lista>((m) => Lista.fromMap(m)).toList();
-//   }
-//
-//   @override
-//   Future<List<Alumno>> obtenerAlumnos(String listaId) async {
-//     final data = await _db
-//         .from('lista_alumnos')
-//         .select('alumnos(id, nombre)')
-//         .eq('lista_id', listaId);
-//     return data
-//         .map<Alumno>((m) => Alumno.fromMap(m['alumnos']))
-//         .toList();
-//   }
-//
-//   @override
-//   Future<Map<String, Set<DateTime>>> obtenerAsistencias({
-//     required String listaId,
-//     required DateTime desde,
-//     required DateTime hasta,
-//   }) async {
-//     final data = await _db
-//         .from('asistencias')
-//         .select('alumno_id, fecha')
-//         .eq('lista_id', listaId)
-//         .gte('fecha', desde.toIso8601String().substring(0, 10))
-//         .lte('fecha', hasta.toIso8601String().substring(0, 10));
-//     final res = <String, Set<DateTime>>{};
-//     for (final fila in data) {
-//       res
-//           .putIfAbsent(fila['alumno_id'] as String, () => <DateTime>{})
-//           .add(soloFecha(DateTime.parse(fila['fecha'] as String)));
-//     }
-//     return res;
-//   }
-//
-//   @override
-//   Future<void> agregarAlumno({
-//     required String nombre,
-//     required String matricula,
-//     required String listaId,
-//   }) async {
-//     // Pendiente: adaptar a la estructura final de la base de datos.
-//     // Ej.: insertar en 'alumnos' y vincular con el grupo.
-//     final alumno = await _db
-//         .from('alumnos')
-//         .insert({'nombre': nombre, 'matricula': matricula})
-//         .select('id')
-//         .single();
-//     await _db
-//         .from('lista_alumnos')
-//         .insert({'lista_id': listaId, 'alumno_id': alumno['id']});
-//   }
-// }

@@ -1,4 +1,10 @@
-¿
+// lib/pantalla_pase_lista.dart
+//
+// Pantalla principal: lista de alumnos (izquierda) + tabla de fechas (derecha).
+// - Scroll vertical: alumnos (la lista y la tabla se mueven juntas).
+// - Scroll horizontal: fechas (encabezados y cuadros se mueven juntos).
+// Solo consulta datos; no modifica asistencias.
+
 import 'package:flutter/material.dart';
 
 import 'modelos.dart';

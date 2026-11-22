@@ -1,18 +1,26 @@
 // lib/modelos.dart
 //
-// Modelos de datos de la app. Son simples a propósito:
-// cuando conectes Supabase solo tendrás que agregar los `fromMap`.
+// Modelos de datos de la app.
+// Nota: `Lista` representa un GRUPO (tabla `grupos` en Supabase). Se dejó el
+// nombre para no romper las pantallas existentes.
 
-/// Una lista de asistencia (cada maestro puede tener varias).
+/// Un grupo de alumnos (tabla `grupos`).
 class Lista {
   final String id;
   final String nombre;
 
   const Lista({required this.id, required this.nombre});
 
-  // Futuro Supabase:
-  // factory Lista.fromMap(Map<String, dynamic> m) =>
-  //     Lista(id: m['id'] as String, nombre: m['nombre'] as String);
+  factory Lista.fromMap(Map<String, dynamic> m) =>
+      Lista(id: m['id'] as String, nombre: m['nombre'] as String);
+
+  // Necesario para que el combobox compare grupos por id y no por instancia
+  // (al recargar la lista, los objetos son nuevos).
+  @override
+  bool operator ==(Object other) => other is Lista && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
 }
 
 class Alumno {
@@ -22,9 +30,35 @@ class Alumno {
 
   const Alumno({required this.id, required this.nombre, this.matricula});
 
-  // Futuro Supabase:
-  // factory Alumno.fromMap(Map<String, dynamic> m) =>
-  //     Alumno(id: m['id'] as String, nombre: m['nombre'] as String);
+  factory Alumno.fromMap(Map<String, dynamic> m) => Alumno(
+        id: m['id'] as String,
+        nombre: m['nombre'] as String,
+        matricula: m['matricula'] as String?,
+      );
+}
+
+class Maestro {
+  final String id;
+  final String usuario;
+  final String nombre;
+
+  const Maestro({
+    required this.id,
+    required this.usuario,
+    required this.nombre,
+  });
+
+  factory Maestro.fromMap(Map<String, dynamic> m) => Maestro(
+        id: m['id'] as String,
+        usuario: m['usuario'] as String,
+        nombre: m['nombre'] as String,
+      );
+
+  @override
+  bool operator ==(Object other) => other is Maestro && other.id == id;
+
+  @override
+  int get hashCode => id.hashCode;
 }
 
 /// Quita la hora de una fecha para poder comparar solo el día.
