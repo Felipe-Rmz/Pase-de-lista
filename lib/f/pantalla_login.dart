@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'servicio_auth.dart';
 import 'widgets.dart';
+import 'materias.dart';
 
 class PantallaLogin extends StatefulWidget {
   final void Function(String rol)? onSesionIniciada;
@@ -53,20 +54,24 @@ class _PantallaLoginState extends State<PantallaLogin> {
       if (!mounted) return;
       if (widget.onSesionIniciada != null) {
         widget.onSesionIniciada!(rol);
+      } else if (rol == 'alumno') {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => PantallaMaterias()),
+        );
       } else {
-        // TODO: navegar según el rol (root/maestro -> pase de lista,
-        // alumno -> su pantalla de asistencia).
+        // root / maestro -> pantalla de pase de lista del equipo
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('Sesión iniciada: $rol')));
       }
     } on AuthException catch (e) {
-  if (!mounted) return;
-  setState(() => _error = 'Error: ${e.message}');
-} catch (e, st) {
-  debugPrint('Error login: $e\n$st');
-  if (!mounted) return;
-  setState(() => _error = 'Error: $e');
-} finally {
+      if (!mounted) return;
+      setState(() => _error = 'Error: ${e.message}');
+    } catch (e, st) {
+      debugPrint('Error login: $e\n$st');
+      if (!mounted) return;
+      setState(() => _error = 'Error: $e');
+    } finally {
       if (mounted) setState(() => _entrando = false);
     }
   }

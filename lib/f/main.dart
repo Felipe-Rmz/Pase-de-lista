@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'materias.dart';
 import 'pantalla_login.dart';
 import 'pantalla_pase_lista.dart';
 import 'repositorio_supabase.dart';
@@ -30,9 +31,8 @@ class PaseListaApp extends StatelessWidget {
         builder: (context) => PantallaLogin(
           onSesionIniciada: (rol) {
             if (rol == 'alumno') {
-              // Pendiente: pantalla del alumno.
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Pantalla de alumno pendiente')),
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (_) => PantallaMaterias()),
               );
               return;
             }
