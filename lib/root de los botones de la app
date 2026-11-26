@@ -1,0 +1,315 @@
+import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+enum SupervisorPage { careers, schoolCycle, semester, groups }
+
+class SupervisorGroup {
+  const SupervisorGroup({required this.id, required this.nombre});
+
+  final String id;
+  final String nombre;
+
+  factory SupervisorGroup.fromMap(Map<String, dynamic> map) {
+    return SupervisorGroup(
+      id: map['id'].toString(),
+      nombre: (map['nombre'] ?? '').toString(),
+    );
+  }
+}
+
+class Supervisor extends StatefulWidget {
+  const Supervisor({super.key, this.page = SupervisorPage.careers});
+
+  final SupervisorPage page;
+
+  @override
+  State<Supervisor> createState() => _SupervisorState();
+}
+
+class _SupervisorState extends State<Supervisor> {
+  static const List<String> _staticCareers = ['TID', 'IDIA', 'ITI'];
+  static const List<String> _staticSchoolCycle = ['Septiembre-Diciembre 2026'];
+  static const List<String> _staticSemester = [
+    'Primer Cuatrimestre',
+    'Cuarto Cuatrimestre',
+    'Séptimo cuatrimestre',
+  ];
+
+  Future<List<SupervisorGroup>>? _groupsFuture;
+
+  String get _title => switch (widget.page) {
+    SupervisorPage.careers => 'Carreras',
+    SupervisorPage.schoolCycle => 'Ciclo escolar',
+    SupervisorPage.semester => 'Cuatrimestre',
+    SupervisorPage.groups => 'Grupos',
+  };
+
+  List<String> get _staticOptions => switch (widget.page) {
+    SupervisorPage.careers => _staticCareers,
+    SupervisorPage.schoolCycle => _staticSchoolCycle,
+    SupervisorPage.semester => _staticSemester,
+    SupervisorPage.groups => const [],
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.page == SupervisorPage.groups) {
+      _groupsFuture = _fetchGroupsFromDatabase();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant Supervisor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.page == SupervisorPage.groups &&
+        (oldWidget.page != SupervisorPage.groups || _groupsFuture == null)) {
+      setState(() {
+        _groupsFuture = _fetchGroupsFromDatabase();
+      });
+    }
+  }
+
+  Future<List<SupervisorGroup>> _fetchGroupsFromDatabase() async {
+    final response = await Supabase.instance.client
+        .from('grupos')
+        .select('id, nombre')
+        .order('nombre', ascending: true);
+
+    final rows = List>.from(response);
+    return rows.map(SupervisorGroup.fromMap).toList();
+  }
+
+  Widget _buildOptionsList() {
+    if (widget.page != SupervisorPage.groups) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 32, 20, 16),
+        children: [
+          for (final option in _staticOptions) _VisualButton(label: option),
+          if (widget.page == SupervisorPage.careers) ...[
+            const SizedBox(height: 52),
+            const _SectionHeader(title: 'Opciones'),
+            const SizedBox(height: 22),
+            const _VisualButton(label: 'Maestros'),
+          ],
+        ],
+      );
+    }
+
+    return FutureBuilder<List<SupervisorGroup>>(
+      future: _groupsFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    'Error al cargar los grupos desde la base de datos.',
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: () {
+                      setState(() {
+                        _groupsFuture = _fetchGroupsFromDatabase();
+                      });
+                    },
+                    child: const Text('Reintentar'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        final groups = snapshot.data ?? const <SupervisorGroup>[];
+        if (groups.isEmpty) {
+          return const Center(
+            child: Text('No hay grupos registrados en la base de datos.'),
+          );
+        }
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(20, 32, 20, 16),
+          children: [
+            for (final group in groups)
+              _VisualButton(
+                label: group.nombre,
+                onPressed: () {
+                  // Aquí puedes usar group.id o group.nombre al seleccionar el grupo
+                },
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Column(
+          children: [
+            const _DecorativeHeader(),
+            Container(
+              height: 30,
+              width: double.infinity,
+              alignment: Alignment.center,
+              color: const Color(0xFF18E600),
+              child: Text(
+                _title,
+                style: const TextStyle(fontSize: 14, color: Colors.black),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                children: [
+                  Expanded(child: _buildOptionsList()),
+                  if (widget.page != SupervisorPage.careers)
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: 20),
+                        child: _VisualButton(
+                          label: 'Regresar',
+                          color: Color(0xFFEE2929),
+                          width: 100,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DecorativeHeader extends StatelessWidget {
+  const _DecorativeHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 142,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+        child: Column(
+          children: [
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Image.asset(
+                      'assets/logos/upgop.png',
+                      fit: BoxFit.contain,
+                      semanticLabel: 'Universidad Politécnica Gómez Palacio',
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Image.asset(
+                      'assets/logos/iti.png',
+                      fit: BoxFit.contain,
+                      semanticLabel: 'ITI',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Image.asset(
+                      'assets/logos/tid.jpeg',
+                      fit: BoxFit.contain,
+                      semanticLabel: 'TID',
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Image.asset(
+                      'assets/logos/idia.png',
+                      fit: BoxFit.contain,
+                      semanticLabel: 'IDIA',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 30,
+      alignment: Alignment.center,
+      color: const Color(0xFF18E600),
+      child: Text(title, style: const TextStyle(fontSize: 14)),
+    );
+  }
+}
+
+class _VisualButton extends StatelessWidget {
+  const _VisualButton({
+    required this.label,
+    this.color = const Color(0xFF10BBD5),
+    this.width = 280,
+    this.onPressed,
+  });
+
+  final String label;
+  final Color color;
+  final double width;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: SizedBox(
+        width: width,
+        height: 44,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 6),
+          child: ElevatedButton(
+            onPressed: onPressed,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: color,
+              disabledBackgroundColor: color,
+              foregroundColor: Colors.black87,
+              disabledForegroundColor: Colors.black87,
+              elevation: 0,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.zero,
+              ),
+            ),
+            child: Text(label, textAlign: TextAlign.center),
+          ),
+        ),
+      ),
+    );
+  }
+}
