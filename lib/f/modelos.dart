@@ -9,10 +9,28 @@ class Lista {
   final String id;
   final String nombre;
 
-  const Lista({required this.id, required this.nombre});
+  /// 'TID', 'IDIA' o 'ITI'. Opcional: solo viene en las consultas por carrera.
+  final String? carrera;
 
-  factory Lista.fromMap(Map<String, dynamic> m) =>
-      Lista(id: m['id'] as String, nombre: m['nombre'] as String);
+  /// Número de cuatrimestre (1, 2, 3...) y letra del grupo (A, B...).
+  final int? cuatrimestre;
+  final String? letra;
+
+  const Lista({
+    required this.id,
+    required this.nombre,
+    this.carrera,
+    this.cuatrimestre,
+    this.letra,
+  });
+
+  factory Lista.fromMap(Map<String, dynamic> m) => Lista(
+        id: m['id'] as String,
+        nombre: m['nombre'] as String,
+        carrera: m['carrera'] as String?,
+        cuatrimestre: m['cuatrimestre'] as int?,
+        letra: m['letra'] as String?,
+      );
 
   // Necesario para que el combobox compare grupos por id y no por instancia
   // (al recargar la lista, los objetos son nuevos).

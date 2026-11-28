@@ -9,10 +9,15 @@ import 'package:flutter/material.dart';
 
 import 'modelos.dart';
 import 'repositorio.dart';
+import 'servicio_auth.dart';
 import 'widgets.dart';
 
 class PantallaPaseLista extends StatefulWidget {
   final RepositorioAsistencia repositorio;
+
+  /// Grupo que se selecciona al abrir la pantalla (si viene de la
+  /// navegación Carreras > Cuatrimestre > Grupo). Si es null, el primero.
+  final Lista? listaInicial;
 
   /// Cuántos días hacia atrás (incluyendo hoy) se muestran como columnas.
   final int diasVisibles;
@@ -25,6 +30,7 @@ class PantallaPaseLista extends StatefulWidget {
   const PantallaPaseLista({
     super.key,
     required this.repositorio,
+    this.listaInicial,
     this.diasVisibles = 30,
     this.onSalir,
     this.onRegresar,
@@ -99,7 +105,13 @@ class _PantallaPaseListaState extends State<PantallaPaseLista> {
       final listas = await widget.repositorio.obtenerListas();
       if (!mounted) return;
       _listas = listas;
-      _listaSeleccionada = listas.isEmpty ? null : listas.first;
+      final inicial = widget.listaInicial;
+      _listaSeleccionada = listas.isEmpty
+          ? null
+          : listas.firstWhere(
+              (l) => inicial != null && l.id == inicial.id,
+              orElse: () => listas.first,
+            );
       await _cargarDatos();
     } catch (e) {
       if (!mounted) return;
@@ -152,26 +164,23 @@ class _PantallaPaseListaState extends State<PantallaPaseLista> {
     }
   }
 
-  void _salir() {
+  /// Cierra la sesión y vuelve a la primera pantalla (el login), que queda
+  /// debajo en la navegación porque se abre con `push`.
+  Future<void> _salir() async {
     if (widget.onSalir != null) return widget.onSalir!();
-    // TODO: await Supabase.instance.client.auth.signOut();
-    // TODO: Navigator.pushReplacement(... PantallaLogin ...);
-    _aviso('Pendiente: cerrar sesión e ir al login');
+    try {
+      await ServicioAuth().cerrarSesion();
+    } catch (_) {
+      // Sin Supabase (modo prueba con RepositorioMock) no hay sesión que
+      // cerrar; igual se vuelve al inicio.
+    }
+    if (!mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
   }
 
   void _regresar() {
     if (widget.onRegresar != null) return widget.onRegresar!();
-    // TODO: cuando exista la pantalla anterior, esto hará el pop.
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).pop();
-    } else {
-      _aviso('Pendiente: pantalla anterior');
-    }
-  }
-
-  void _aviso(String texto) {
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(texto)));
+    Navigator.of(context).maybePop();
   }
 
   // ------------------------------------------------------------------ UI

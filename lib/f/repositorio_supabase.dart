@@ -1,3 +1,12 @@
+// lib/repositorio_supabase.dart
+//
+// Implementación real con Supabase. Requiere `supabase_flutter` y que
+// Supabase.initialize(...) se haya llamado en main.dart.
+//
+// IMPORTANTE: aquí NO se filtra quién ve qué. Eso lo hace la base de datos
+// con RLS (ver esquema_supabase.sql): un maestro solo recibe sus grupos y
+// alumnos, un alumno solo recibe lo suyo.
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'modelos.dart';
@@ -29,6 +38,20 @@ class RepositorioSupabase implements RepositorioAsistencia {
         .toList();
     grupos.sort((a, b) => a.nombre.compareTo(b.nombre));
     return grupos;
+  }
+
+  @override
+  Future<List<Lista>> obtenerGruposPorCarrera(String carrera) async {
+    final data = await _db
+        .from('grupos')
+        .select('id, nombre, carrera, cuatrimestre, letra')
+        .eq('carrera', carrera)
+        .order('cuatrimestre')
+        .order('letra');
+    return data
+        .map<Lista>((m) => Lista.fromMap(m))
+        .where((g) => g.cuatrimestre != null && g.letra != null)
+        .toList();
   }
 
   @override

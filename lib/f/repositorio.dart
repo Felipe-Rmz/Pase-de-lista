@@ -17,6 +17,10 @@ abstract class RepositorioAsistencia {
   /// - Maestro: siempre solo sus grupos (lo filtra la base de datos).
   Future<List<Lista>> obtenerListas({String? maestroId});
 
+  /// Grupos de una carrera ('TID', 'IDIA' o 'ITI') con su cuatrimestre y
+  /// letra. Se omiten los grupos que aún no los tengan registrados.
+  Future<List<Lista>> obtenerGruposPorCarrera(String carrera);
+
   /// Alumnos que pertenecen a un grupo.
   Future<List<Alumno>> obtenerAlumnos(String listaId);
 
@@ -59,13 +63,20 @@ class RepositorioMock implements RepositorioAsistencia {
   Future<List<Lista>> obtenerListas({String? maestroId}) async {
     await Future.delayed(const Duration(milliseconds: 400));
     const todas = [
-      Lista(id: 'l1', nombre: 'Matemáticas - 3A'),
-      Lista(id: 'l2', nombre: 'Programación - 5B'),
-      Lista(id: 'l3', nombre: 'Inteligencia Artificial - 7A'),
+      Lista(id: 'l1', nombre: 'Matemáticas 3A', carrera: 'TID', cuatrimestre: 3, letra: 'A'),
+      Lista(id: 'l2', nombre: 'Programación 5B', carrera: 'TID', cuatrimestre: 5, letra: 'B'),
+      Lista(id: 'l3', nombre: 'Inteligencia Artificial 7A', carrera: 'TID', cuatrimestre: 7, letra: 'A'),
+      Lista(id: 'l4', nombre: 'Matemáticas 4B', carrera: 'TID', cuatrimestre: 4, letra: 'B'),
     ];
     if (maestroId == 'm1') return todas.sublist(0, 2);
     if (maestroId == 'm2') return todas.sublist(1);
     return todas;
+  }
+
+  @override
+  Future<List<Lista>> obtenerGruposPorCarrera(String carrera) async {
+    final todos = await obtenerListas();
+    return todos.where((g) => g.carrera == carrera).toList();
   }
 
   @override

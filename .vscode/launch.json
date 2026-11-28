@@ -5,7 +5,7 @@
       "name": "Pase de lista (Supabase)",
       "request": "launch",
       "type": "dart",
-      "program": "lib/main.dart",
+      "program": "lib/f/main.dart",
       "args": [
         "--dart-define=SUPABASE_URL=https://onhcuvjicztzkofivzkv.supabase.co",
         "--dart-define=SUPABASE_ANON_KEY=sb_publishable_vwFIfOHzOBYCncVthoGulg_s_ifAVvY"

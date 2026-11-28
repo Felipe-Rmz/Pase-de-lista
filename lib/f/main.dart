@@ -6,6 +6,8 @@ import 'pantalla_login.dart';
 import 'pantalla_pase_lista.dart';
 import 'repositorio_supabase.dart';
 import 'widgets.dart';
+import 'pantalla_carreras.dart';
+import 'servicio_auth.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,19 +32,38 @@ class PaseListaApp extends StatelessWidget {
       home: Builder(
         builder: (context) => PantallaLogin(
           onSesionIniciada: (rol) {
-            if (rol == 'alumno') {
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(builder: (_) => PantallaMaterias()),
-              );
-              return;
-            }
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(
-                builder: (_) =>
-                    PantallaPaseLista(repositorio: RepositorioSupabase()),
-              ),
-            );
+  // Alumno: se queda como lo tiene tu equipo.
+  if (rol == 'alumno') {
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(builder: (_) => PantallaMaterias()),
+    );
+    return;
+  }
+
+  // Root: ahora empieza en Carreras.
+  if (rol == 'root') {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => PantallaCarreras(
+          repositorio: RepositorioSupabase(),
+          onSalir: () async {
+            await ServicioAuth().cerrarSesion();
+            if (!context.mounted) return;
+            Navigator.of(context).popUntil((r) => r.isFirst);
           },
+        ),
+      ),
+    );
+    return;
+  }
+
+  // Maestro: queda igual que antes.
+  Navigator.of(context).pushReplacement(
+    MaterialPageRoute(
+      builder: (_) => PantallaPaseLista(repositorio: RepositorioSupabase()),
+    ),
+  );
+},
         ),
       ),
     );

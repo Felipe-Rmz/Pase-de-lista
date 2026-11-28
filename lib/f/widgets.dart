@@ -19,12 +19,11 @@ class AppColores {
 /// Para reemplazar: copia el archivo a assets/logos/, declara la carpeta en
 /// pubspec.yaml (flutter: assets: - assets/logos/) y pon la ruta aquí.
 class RutasLogos {
-  static const String? principal = null; // ej. 'assets/logos/upgp.png'
-  static const String? carrera1 = null;
-  static const String? carrera2 = null;
-  static const String? carrera3 = null;
+  static const String? principal = 'assets/logos/upgp.png';
+  static const String? carrera1 = 'assets/logos/iti.png';   // arriba del triángulo
+  static const String? carrera2 = 'assets/logos/tid.png';   // abajo a la izquierda
+  static const String? carrera3 = 'assets/logos/idia.png';  // abajo a la derecha
 }
-
 /// Imagen con placeholder. Si [asset] es null (o no existe) muestra un
 /// recuadro con icono y etiqueta.
 class LogoPlaceholder extends StatelessWidget {
