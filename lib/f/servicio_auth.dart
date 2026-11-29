@@ -41,6 +41,9 @@ class ServicioAuth {
     return fila['rol'] as String;
   }
 
+  /// UUID del usuario con sesión iniciada (null si no hay sesión).
+  String? get usuarioId => _db.auth.currentUser?.id;
+
   Future<void> cerrarSesion() => _db.auth.signOut();
 
   bool get haySesion => _db.auth.currentSession != null;
