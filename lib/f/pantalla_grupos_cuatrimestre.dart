@@ -32,6 +32,7 @@ class PantallaGruposCuatrimestre extends StatelessWidget {
         builder: (_) => PantallaPaseLista(
           repositorio: repositorio,
           listaInicial: grupo,
+          editable: true, // el root puede corregir asistencias
         ),
       ),
     );

@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'servicio_auth.dart';
 import 'widgets.dart';
 import 'materias.dart';
+import 'navegacion_roles.dart';
 
 class PantallaLogin extends StatefulWidget {
   final void Function(String rol)? onSesionIniciada;
@@ -40,41 +41,35 @@ class _PantallaLoginState extends State<PantallaLogin> {
   }
 
   Future<void> _entrar() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
-    FocusScope.of(context).unfocus();
-    setState(() {
-      _entrando = true;
-      _error = null;
-    });
-    try {
-      final rol = await _auth.iniciarSesion(
-        identificador: _idCtrl.text,
-        contrasena: _passCtrl.text,
-      );
-      if (!mounted) return;
-      if (widget.onSesionIniciada != null) {
-        widget.onSesionIniciada!(rol);
-      } else if (rol == 'alumno') {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => PantallaMaterias()),
-        );
-      } else {
-        // root / maestro -> pantalla de pase de lista del equipo
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Sesión iniciada: $rol')));
-      }
-    } on AuthException catch (e) {
-      if (!mounted) return;
-      setState(() => _error = 'Error: ${e.message}');
-    } catch (e, st) {
-      debugPrint('Error login: $e\n$st');
-      if (!mounted) return;
-      setState(() => _error = 'Error: $e');
-    } finally {
-      if (mounted) setState(() => _entrando = false);
+  if (!(_formKey.currentState?.validate() ?? false)) return;
+  FocusScope.of(context).unfocus();
+  setState(() {
+    _entrando = true;
+    _error = null;
+  });
+  try {
+    final rol = await _auth.iniciarSesion(
+      identificador: _idCtrl.text,
+      contrasena: _passCtrl.text,
+    );
+    if (!mounted) return;
+    if (widget.onSesionIniciada != null) {
+      widget.onSesionIniciada!(rol);
+    } else {
+      // Sin callback: navega según el rol por sí sola.
+      irSegunRol(context, rol);
     }
+  } on AuthException {
+    if (!mounted) return;
+    setState(() => _error = 'Usuario, matrícula o contraseña incorrectos');
+  } catch (e, st) {
+    debugPrint('Error login: $e\n$st');
+    if (!mounted) return;
+    setState(() => _error = 'No se pudo iniciar sesión. Intenta de nuevo.');
+  } finally {
+    if (mounted) setState(() => _entrando = false);
   }
+}
 
   InputDecoration _decoracion(String etiqueta) {
     return InputDecoration(

@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'f/materias.dart';
+import 'f/pantalla_carreras.dart';
 import 'f/pantalla_login.dart';
-import 'f/pantalla_pase_lista.dart';
 import 'f/repositorio_supabase.dart';
+import 'f/servicio_auth.dart';
 import 'f/widgets.dart';
 import 'maestro.dart';
 
@@ -31,15 +32,28 @@ class PaseListaApp extends StatelessWidget {
       home: Builder(
         builder: (context) => PantallaLogin(
           onSesionIniciada: (rol) {
-            Widget destino;
-            if (rol == 'alumno') {
-              destino = PantallaMaterias();
-            } else if (rol == 'maestro') {
-              destino = const PantallaGruposMaestro();
-            } else {
-              destino = PantallaPaseLista(repositorio: RepositorioSupabase());
+
+            if (rol == 'root') {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => PantallaCarreras(
+                    repositorio: RepositorioSupabase(),
+                    onSalir: () async {
+                      await ServicioAuth().cerrarSesion();
+                      if (!context.mounted) return;
+                      Navigator.of(context).popUntil((r) => r.isFirst);
+                    },
+                  ),
+                ),
+              );
+              return;
             }
-            Navigator.of(context).pushReplacement(
+
+            // Alumno y maestro: igual que lo tiene el equipo.
+            final Widget destino = rol == 'alumno'
+                ? PantallaMaterias()
+                : const PantallaGruposMaestro();
+            Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => destino),
             );
           },

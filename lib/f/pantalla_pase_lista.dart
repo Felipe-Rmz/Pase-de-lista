@@ -19,6 +19,10 @@ class PantallaPaseLista extends StatefulWidget {
   /// navegación Carreras > Cuatrimestre > Grupo). Si es null, el primero.
   final Lista? listaInicial;
 
+  /// Si es true, tocar un cuadro alterna asistencia/inasistencia (solo root;
+  /// la base de datos rechaza el cambio a los demás roles).
+  final bool editable;
+
   /// Cuántos días hacia atrás (incluyendo hoy) se muestran como columnas.
   final int diasVisibles;
 
@@ -31,6 +35,7 @@ class PantallaPaseLista extends StatefulWidget {
     super.key,
     required this.repositorio,
     this.listaInicial,
+    this.editable = false,
     this.diasVisibles = 30,
     this.onSalir,
     this.onRegresar,
@@ -59,6 +64,9 @@ class _PantallaPaseListaState extends State<PantallaPaseLista> {
   final _vTabla = ScrollController();
   final _hTabla = ScrollController();
   bool _sincronizando = false;
+
+  // Cuadros con un cambio en curso (evita toques repetidos mientras guarda).
+  final Set<String> _pendientes = {};
 
   @override
   void initState() {
@@ -435,14 +443,61 @@ class _PantallaPaseListaState extends State<PantallaPaseLista> {
     );
   }
 
+  /// Alterna asistencia <-> inasistencia de un cuadro. Cambia primero en
+  /// pantalla y guarda después; si falla, lo revierte y avisa.
+  Future<void> _alternar(Alumno alumno, DateTime fecha) async {
+    final lista = _listaSeleccionada;
+    if (lista == null) return;
+    final clave = '${alumno.id}|$fecha';
+    if (!_pendientes.add(clave)) return;
+
+    final presenteAhora = !(_presentes[alumno.id]?.contains(fecha) ?? false);
+
+    void aplicar(bool presente) {
+      final nuevo = {...(_presentes[alumno.id] ?? const <DateTime>{})};
+      if (presente) {
+        nuevo.add(fecha);
+      } else {
+        nuevo.remove(fecha);
+      }
+      _presentes = {..._presentes, alumno.id: nuevo};
+    }
+
+    setState(() => aplicar(presenteAhora));
+    try {
+      await widget.repositorio.establecerAsistencia(
+        alumnoId: alumno.id,
+        listaId: lista.id,
+        fecha: fecha,
+        presente: presenteAhora,
+      );
+    } catch (e) {
+      if (!mounted) return;
+      if (_listaSeleccionada?.id == lista.id) {
+        setState(() => aplicar(!presenteAhora));
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No se pudo guardar el cambio')),
+      );
+    } finally {
+      _pendientes.remove(clave);
+    }
+  }
+
   Widget _filaAsistencia(Alumno alumno) {
     final dias = _presentes[alumno.id] ?? const <DateTime>{};
     return Row(
       children: [
         for (final f in _fechas)
-          SizedBox(
-            width: _anchoColumna,
-            child: Center(child: CeldaAsistencia(presente: dias.contains(f))),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: widget.editable ? () => _alternar(alumno, f) : null,
+            child: SizedBox(
+              width: _anchoColumna,
+              height: _altoFila,
+              child:
+                  Center(child: CeldaAsistencia(presente: dias.contains(f))),
+            ),
           ),
       ],
     );

@@ -32,6 +32,16 @@ abstract class RepositorioAsistencia {
     required DateTime hasta,
   });
 
+  /// Fija la asistencia de un alumno en un día: [presente] true = asistencia
+  /// (verde), false = inasistencia (rojo). Solo el root puede hacerlo; la
+  /// base de datos rechaza el cambio a los demás roles.
+  Future<void> establecerAsistencia({
+    required String alumnoId,
+    required String listaId,
+    required DateTime fecha,
+    required bool presente,
+  });
+
   /// El alumno con sesión iniciada registra su asistencia de hoy.
   Future<void> marcarAsistencia();
 
@@ -49,6 +59,9 @@ abstract class RepositorioAsistencia {
 class RepositorioMock implements RepositorioAsistencia {
   // Alumnos agregados desde la pantalla de inscripción (solo en memoria).
   final Map<String, List<Alumno>> _agregados = {};
+
+  // Cambios hechos a mano desde el pase de lista (alumno -> día -> presente).
+  final Map<String, Map<DateTime, bool>> _cambios = {};
 
   @override
   Future<List<Maestro>> obtenerMaestros() async {
@@ -96,6 +109,17 @@ class RepositorioMock implements RepositorioAsistencia {
   }
 
   @override
+  Future<void> establecerAsistencia({
+    required String alumnoId,
+    required String listaId,
+    required DateTime fecha,
+    required bool presente,
+  }) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    _cambios.putIfAbsent(alumnoId, () => {})[soloFecha(fecha)] = presente;
+  }
+
+  @override
   Future<void> agregarAlumno({
     required String nombre,
     required String matricula,
@@ -128,6 +152,17 @@ class RepositorioMock implements RepositorioAsistencia {
         if ((i * 7 + d * 3) % 5 != 0) {
           presentes.add(soloFecha(desde.add(Duration(days: d))));
         }
+      }
+      // Aplica los cambios hechos a mano para que se conserven al recargar.
+      final cambios = _cambios[alumnos[i].id];
+      if (cambios != null) {
+        cambios.forEach((dia, presente) {
+          if (presente) {
+            presentes.add(dia);
+          } else {
+            presentes.remove(dia);
+          }
+        });
       }
       resultado[alumnos[i].id] = presentes;
     }

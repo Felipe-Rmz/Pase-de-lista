@@ -102,6 +102,37 @@ class RepositorioSupabase implements RepositorioAsistencia {
   }
 
   @override
+  Future<void> establecerAsistencia({
+    required String alumnoId,
+    required String listaId,
+    required DateTime fecha,
+    required bool presente,
+  }) async {
+    final dia = _dia(fecha);
+    if (presente) {
+      // Crea la fila (si ya existe ese día, la actualiza). Si el usuario no
+      // es root, la base de datos lanza un error por las reglas RLS.
+      await _db.from('asistencias').upsert(
+        {'alumno_id': alumnoId, 'grupo_id': listaId, 'fecha': dia},
+        onConflict: 'alumno_id,fecha',
+      );
+    } else {
+      // Borra la fila. Con RLS, un usuario sin permiso no recibe error sino
+      // cero filas borradas, por eso se pide el resultado y se comprueba.
+      final borradas = await _db
+          .from('asistencias')
+          .delete()
+          .eq('alumno_id', alumnoId)
+          .eq('grupo_id', listaId)
+          .eq('fecha', dia)
+          .select('id');
+      if (borradas.isEmpty) {
+        throw StateError('No se pudo quitar la asistencia.');
+      }
+    }
+  }
+
+  @override
   Future<void> agregarAlumno({
     required String nombre,
     required String matricula,

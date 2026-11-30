@@ -101,14 +101,13 @@ class _PantallaInscribirAlumnoState extends State<PantallaInscribirAlumno> {
 
   void _salir() {
     if (widget.onSalir != null) return widget.onSalir!();
-    // TODO: await Supabase.instance.client.auth.signOut();
-    // TODO: Navigator.pushReplacement(... PantallaLogin ...);
+
     _aviso('Pendiente: cerrar sesión e ir al login');
   }
 
   void _regresar() {
     if (widget.onRegresar != null) return widget.onRegresar!();
-    // TODO: cuando exista la pantalla anterior, esto hará el pop.
+
     if (Navigator.of(context).canPop()) {
       Navigator.of(context).pop();
     } else {
@@ -122,7 +121,6 @@ class _PantallaInscribirAlumnoState extends State<PantallaInscribirAlumno> {
       ..showSnackBar(SnackBar(content: Text(texto)));
   }
 
-  // ------------------------------------------------------------------ UI
 
   InputDecoration _decoracion(String etiqueta) {
     return InputDecoration(
